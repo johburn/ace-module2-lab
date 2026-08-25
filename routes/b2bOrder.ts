@@ -16,7 +16,40 @@ import * as utils from '../lib/utils'
 export function b2bOrder () {
   return ({ body }: Request, res: Response, next: NextFunction) => {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
-      const orderLinesData = body.orderLinesData || ''
+      let orderLinesData = body.orderLinesData || ''
+      if (typeof orderLinesData !== 'string') {
+        orderLinesData = JSON.stringify(orderLinesData)
+      }
+
+      const hasBlockedTerm = 
+        orderLinesData.toLowerCase().includes('constructor') ||
+        orderLinesData.toLowerCase().includes('__proto__') ||
+        orderLinesData.toLowerCase().includes('prototype') ||
+        orderLinesData.toLowerCase().includes('process') ||
+        orderLinesData.toLowerCase().includes('require') ||
+        orderLinesData.toLowerCase().includes('exec') ||
+        orderLinesData.toLowerCase().includes('child_process') ||
+        orderLinesData.toLowerCase().includes('global') ||
+        orderLinesData.toLowerCase().includes('import') ||
+        orderLinesData.toLowerCase().includes('eval') ||
+        orderLinesData.toLowerCase().includes('module') ||
+        orderLinesData.toLowerCase().includes('system') ||
+        orderLinesData.toLowerCase().includes('reflect') ||
+        orderLinesData.toLowerCase().includes('fromcharcode') ||
+        orderLinesData.toLowerCase().includes('atob') ||
+        orderLinesData.toLowerCase().includes('btoa') ||
+        orderLinesData.includes('Function') ||
+        orderLinesData.includes('Object') ||
+        orderLinesData.includes('String') ||
+        orderLinesData.includes('[') ||
+        orderLinesData.includes(']')
+
+      if (hasBlockedTerm) {
+        res.status(400)
+        next(new Error('Invalid order lines data.'))
+        return
+      }
+
       try {
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
